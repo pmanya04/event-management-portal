@@ -1,0 +1,228 @@
+{
+  "website": {
+    "title": "Event Management Portal",
+    "brandingIcon": "bi-calendar-event",
+    "pitch": "Manage events, attendees and tickets easily"
+  },
+
+  "loginPage": {
+    "landingTitle": "Organize and Manage Your Events",
+    "landingDescription": "A complete solution for managing events, attendees, and tickets in one place.",
+    "roles": [
+      {
+        "id": "admin",
+        "label": "Organizer",
+        "description": "Full control: Events, Attendees, Tickets, and Venues.",
+        "icon": "bi-megaphone",
+        "color": "primary",
+        "dataKey": "admins"
+      },
+      {
+        "id": "customer",
+        "label": "Attendee",
+        "description": "Create and manage my events and tickets.",
+        "icon": "bi-person-check",
+        "color": "success",
+        "dataKey": "attendees"
+      }
+    ]
+  },
+
+  "navigation": {
+    "admin": [
+      {
+        "label": "Overview",
+        "links": [
+          { "id": "dashboard", "label": "Dashboard", "icon": "bi-graph-up" }
+        ]
+      },
+      {
+        "label": "Manage",
+        "links": [
+          { "id": "events", "label": "Events", "icon": "bi-calendar-event" },
+          { "id": "adminCalendar", "label": "Calendar", "icon": "bi-calendar-date" },
+          { "id": "venues", "label": "Venues", "icon": "bi-pin-map" },
+          { "id": "attendees", "label": "Attendees", "icon": "bi-people" },
+          { "id": "tickets", "label": "Tickets", "icon": "bi-ticket-perforated" }
+        ]
+      },
+      {
+        "label": "Session",
+        "links": [
+          { "id": "logout", "label": "Logout", "icon": "bi-box-arrow-right" }
+        ]
+      }
+    ],
+
+    "customer": [
+      {
+        "label": "My Dashboard",
+        "links": [
+          { "id": "dashboard", "label": "Dashboard", "icon": "bi-house" }
+        ]
+      },
+      {
+        "label": "Manage",
+        "links": [
+          { "id": "calendar", "label": "Events Calendar", "icon": "bi-calendar-date" },
+          { "id": "myEvents", "label": "My Events", "icon": "bi-calendar-week" },
+          { "id": "myTickets", "label": "My Tickets", "icon": "bi-ticket-perforated" },
+          { "id": "wishlist", "label": "Wishlist", "icon": "bi-heart" },
+          { "id": "myNotifications", "label": "Notifications", "icon": "bi-bell" },
+          { "id": "profile", "label": "Profile", "icon": "bi-person" }
+        ]
+      },
+      {
+        "label": "Session",
+        "links": [
+          { "id": "logout", "label": "Logout", "icon": "bi-box-arrow-right" }
+        ]
+      }
+    ]
+  },
+
+  "views": {
+    "admin": {
+      "dashboard": {
+        "title": "Organizer Dashboard",
+        "templateType": "dashboard"
+      },
+
+      "events": {
+        "title": "Events",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Name", "Venue", "Date", "Time", "Status"],
+          "fields": ["id", "name", "venueName", "date", "time", "status"]
+        },
+        "modal": {
+          "title": "{action} Event",
+          "fields": ["id", "name", "venueId", "date", "time", "description", "status"]
+        }
+      },
+
+      "adminCalendar": {
+        "title": "Organizer Calendar",
+        "templateType": "custom",
+        "content": "<div class='card p-3'><h5>Organizer Calendar</h5><div id='fc'></div></div>"
+      },
+
+      "venues": {
+        "title": "Venues",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Name", "City", "Capacity"],
+          "fields": ["id", "name", "city", "capacity"]
+        },
+        "modal": {
+          "title": "{action} Venue",
+          "fields": ["id", "name", "city", "capacity"]
+        }
+      },
+
+      "attendees": {
+        "title": "Attendees",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Name", "Email", "Phone"],
+          "fields": ["id", "name", "email", "phone"]
+        },
+        "modal": {
+          "title": "{action} Attendee",
+          "fields": ["id", "name", "email", "phone"]
+        }
+      },
+
+      "tickets": {
+        "title": "Tickets",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Event", "Attendee", "Type", "Price", "Status"],
+          "fields": ["id", "eventName", "attendeeName", "type", "price", "status"]
+        },
+        "modal": {
+          "title": "{action} Ticket",
+          "fields": ["id", "eventId", "attendeeId", "type", "price", "status"]
+        }
+      }
+    },
+
+    "customer": {
+      "dashboard": {
+        "title": "Welcome, {userName}!",
+        "templateType": "dashboard"
+      },
+
+      "calendar": {
+        "title": "Events Calendar",
+        "templateType": "custom",
+        "content": "<div class='card p-3'><h5>Events Calendar</h5><div id='fc'></div></div>"
+      },
+
+      "myEvents": {
+        "title": "My Events",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Name", "Date", "Time"],
+          "fields": ["id", "name", "date", "time"]
+        },
+        "modal": {
+          "title": "{action} My Event",
+          "fields": ["id", "name", "date", "time"]
+        }
+      },
+
+      "myTickets": {
+        "title": "My Tickets",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Event", "Type", "Price", "Status"],
+          "fields": ["id", "eventId", "type", "price", "status"]
+        },
+        "modal": {
+          "title": "{action} Ticket",
+          "fields": ["id", "eventId", "type", "price", "status"]
+        }
+      },
+
+      "wishlist": {
+        "title": "Wishlist",
+        "templateType": "crud",
+        "table": {
+          "headers": ["Event ID"],
+          "fields": ["id"]
+        },
+        "modal": {
+          "title": "{action} Wishlist",
+          "fields": ["id"]
+        }
+      },
+
+      "myNotifications": {
+        "title": "Notifications",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Message", "Date"],
+          "fields": ["id", "message", "date"]
+        },
+        "modal": {
+          "title": "{action} Notification",
+          "fields": ["id", "message", "date"]
+        }
+      },
+
+      "profile": {
+        "title": "My Profile",
+        "templateType": "crud",
+        "table": {
+          "headers": ["ID", "Name", "Email", "Phone"],
+          "fields": ["id", "name", "email", "phone"]
+        },
+        "modal": {
+          "title": "{action} Profile",
+          "fields": ["id", "name", "email", "phone"]
+        }
+      }
+    }
+  }
+}

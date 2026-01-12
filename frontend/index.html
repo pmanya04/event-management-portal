@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title id="appTitle">Event Management Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css"/>
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css"/>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.6/index.global.min.css" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.6/index.global.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root{
+      --sidebar:#0f172a; --sidebar-hover:#1f2937; --brand:#0d6efd; --surface:#ffffff; --surface-2:#f8f9fa;
+    }
+    body{background:var(--surface-2); transition:background .2s;}
+    .app-hidden{display:none !important;}
+    .sidebar{ background:var(--sidebar); min-height:100vh; color:#e5e7eb; position:sticky; top:0; padding:20px 12px;}
+    .sidebar .brand{ font-weight:700; color:#fff; letter-spacing:.5px; display:flex; align-items:center; gap:.5rem; margin-bottom:18px;}
+    .sidebar .nav-link{ color:#e5e7eb; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:.6rem; font-weight:500; cursor:pointer;}
+    .sidebar .nav-link:hover, .sidebar .nav-link.active{ background:var(--sidebar-hover); color:#fff;}
+    .sidebar .section-label{ font-size:.75rem; text-transform:uppercase; color:#9ca3af; margin:14px 8px 8px;}
+    .content{padding:22px;}
+    .card{border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,.06);}
+    .table thead th{background:#eef2ff;}
+    .btn-soft{border-radius:10px;}
+    .login-hero{ min-height: calc(100vh - 56px); display:flex; align-items:center; justify-content:center; background: radial-gradient(1200px 600px at 90% -20%, #e0eaff 10%, transparent 60%), radial-gradient(800px 500px at -10% 110%, #fde9c9 5%, transparent 60%); padding:24px;}
+    .login-card{ max-width:900px; width:100%; background:var(--surface); border-radius:18px; overflow:hidden;}
+    .login-card .left{ background:linear-gradient(135deg, #0ea5e9, #0d6efd); color:#fff; padding:28px;}
+    .login-card .right{ padding:28px;}
+    .form-control, .form-select{ border-radius:10px;}
+    .modal-content{border-radius:16px;}
+    .kv-table th{white-space:nowrap; width:1%; padding-right:1rem;}
+    .kv-table td{word-break:break-word;}
+    .search-input { max-width:320px; display:inline-block; margin-right:10px; }
+    .kpi-card { min-height:95px;}
+    .theme-toggle { cursor:pointer; }
+    /* Dark mode */
+    body.theme-dark { background:#0b1220; color:#e6eef8; }
+    body.theme-dark .card{ background:#081226; color:#e6eef8; }
+    body.theme-dark .sidebar{ background:#061025; }
+    .audit-timeline { max-height:220px; overflow:auto; }
+    .assistant { max-height:320px; overflow:auto; }
+    .heat-cell { padding:6px; text-align:center; color:white; border-radius:4px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark px-3" id="topbar">
+  <div class="d-flex align-items-center w-100 justify-content-between">
+    <span class="navbar-brand d-flex align-items-center gap-2">
+      <i id="navIcon"></i> <span id="navTitle"></span>
+    </span>
+    <div class="d-flex align-items-center gap-2">
+      <div class="me-2 small text-light" id="notifBellWrap" style="position:relative;cursor:pointer" onclick="openNotificationsPanel()">
+        <i class="bi bi-bell"></i> <span id="notifCount" class="badge bg-danger">0</span>
+      </div>
+      <div class="theme-toggle text-light me-2" onclick="toggleTheme()" title="Toggle theme"><i class="bi bi-circle-half"></i></div>
+      <div class="text-light small me-2" id="currentUserLabel"></div>
+      <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<section id="homeSection" class="login-hero">
+  <div class="login-card card">
+    <div class="row g-0">
+      <div class="col-lg-5 left d-flex flex-column justify-content-between">
+        <div>
+          <h3 class="mb-2 fw-bold" id="landingTitle"></h3>
+          <p class="mb-4" id="landingDesc"></p>
+          <div class="small-muted" id="companyPitch"></div>
+        </div>
+        
+      </div>
+      <div class="col-lg-7 right" id="loginOptions"></div>
+    </div>
+  </div>
+</section>
+
+<section id="loginSection" class="login-hero app-hidden">
+  <div class="card p-4 rounded-4" style="max-width:560px; width:100%;">
+    <h4 id="loginTitle" class="mb-3 fw-bold">Login</h4>
+    <form onsubmit="doLogin(event)">
+      <div id="loginFormFields"></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-dark flex-fill btn-soft" type="submit"><i class="bi bi-door-open me-1"></i> Enter</button>
+        <button class="btn btn-outline-secondary flex-fill btn-soft" type="button" onclick="goHome()"><i class="bi bi-arrow-left"></i> Back</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="mainApp" class="app-hidden">
+  <div class="container-fluid">
+    <div class="row">
+      <aside class="col-md-3 col-lg-2 sidebar">
+        <div class="brand"><i class="bi bi-speedometer2"></i> <span id="sidebarTitle"></span></div>
+        <div id="sidebarNav"></div>
+        <hr>
+        <div class="small text-muted">Quick actions</div>
+        <div class="d-grid gap-2 mt-2">
+          <button class="btn btn-sm btn-outline-light" onclick="openModal('events','Add',-1)"><i class="bi bi-plus-circle"></i> New Event</button>
+          <button class="btn btn-sm btn-outline-light" onclick="openModal('tickets','Add',-1)"><i class="bi bi-ticket"></i> New Ticket</button>
+        </div>
+        <hr>
+        <div class="small text-muted">Gamification</div>
+        <div id="leaderboardBlock" class="mt-2"></div>
+        <hr>
+        <div><strong>Audit Log</strong></div>
+        <div class="audit-timeline mt-2 small" id="auditLogArea"></div>
+      </aside>
+      <main class="col-md-9 col-lg-10 content">
+        <div id="mainView"></div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="genericModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content p-3">
+      <h5 id="modalTitle" class="mb-3"></h5>
+      <div id="modalBody"></div>
+      <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary btn-soft" id="modalSaveBtn">Save</button>
+        <button class="btn btn-outline-secondary btn-soft" data-bs-dismiss="modal">Cancel</button>
+      </div>
+      <input type="hidden" id="editIndex"/>
+      <input type="hidden" id="editPage"/>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="detailsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content p-3">
+      <h5 id="detailsTitle" class="mb-3">Details</h5>
+      <div id="detailsBody"></div>
+      <div class="mt-3 text-end">
+        <button class="btn btn-outline-secondary btn-soft" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notifPanel" class="position-fixed" style="right:20px;top:70px;z-index:1400;display:none;">
+  <div class="card p-3" style="width:320px;">
+    <div class="d-flex justify-content-between align-items-center">
+      <strong>Notifications</strong>
+      <button class="btn btn-sm btn-link" onclick="clearAllNotifs()">Clear</button>
+    </div>
+    <div id="notifList" style="max-height:300px; overflow:auto;"></div>
+  </div>
+</div>
+
+<div class="modal fade" id="assistantModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content p-3">
+      <h6>Assistant</h6>
+      <div id="assistantArea" class="assistant mb-2" style="border:1px solid #eee;padding:8px;border-radius:6px;"></div>
+      <div class="input-group">
+        <input id="assistantInput" class="form-control" placeholder="Ask: how many tickets pending?">
+        <button class="btn btn-primary" onclick="assistantAsk()">Ask</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content p-3">
+      <h5>Ticket QR</h5>
+      <div id="qrHolder" style="text-align:center;padding:10px;"></div>
+      <div class="mt-3 text-end">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="heatmapModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content p-3">
+      <h5>Ticket Activity Heatmap</h5>
+      <div id="heatmapArea" style="margin-top:10px;"></div>
+      <div class="mt-3 text-end"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="toastArea" style="position:fixed; right:20px; bottom:20px; z-index:1200;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+
+<script>
+const API_BASE = "http://localhost:3000/api";
+
+let appData = null;
+let currentRole = null;
+let currentUser = null;
+const state = { data: {}, dt: {}, audit: [], activePage:'', theme: localStorage.getItem('theme') || 'light' };
+
+const STATUS_BADGE = { 'Active':'success','Paid':'success','Confirmed':'success','Completed':'primary','Pending':'warning','Unpaid':'danger','Cancelled':'danger','Refunded':'secondary' };
+
+async function loadDataAndInit(){
+  try {
+    const res = await fetch('http://localhost:3000/api/bootstrap');
+    const json = await res.json();
+
+    appData = appData = json;
+
+    
+    state.data = JSON.parse(JSON.stringify(json.data));
+
+
+    state.data = JSON.parse(JSON.stringify(json.data));
+
+    initApp();
+    startNotificationSimulator();
+  } catch (e) {
+    console.error(e);
+    document.body.innerHTML = '<h1>Error loading backend data</h1>';
+  }
+}
+function goHome() {
+  currentRole = null;
+
+  document.getElementById('loginSection').classList.add('app-hidden');
+  document.getElementById('homeSection').classList.remove('app-hidden');
+
+  document.getElementById('loginFormFields').innerHTML = '';
+}
+
+
+function initApp(){
+  document.getElementById('appTitle').innerText = appData.website.title;
+  document.getElementById('navTitle').innerText = appData.website.title;
+  document.getElementById('navIcon').className = 'bi ' + appData.website.brandingIcon;
+  document.getElementById('landingTitle').innerText = appData.loginPage.landingTitle;
+  document.getElementById('landingDesc').innerText = appData.loginPage.landingDescription;
+  document.getElementById('companyPitch').innerText = appData.website.pitch || '';
+
+  const loginOptions = document.getElementById('loginOptions');
+  loginOptions.innerHTML = appData.loginPage.roles.map(role => `
+    <div class="col-md-6 mb-3">
+      <div class="border rounded-4 p-3 h-100">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge text-bg-${role.color}">${role.label}</span>
+          <i class="bi ${role.icon}"></i>
+        </div>
+        <p class="mb-3">${role.description}</p>
+        <button class="btn btn-${role.color} w-100 btn-soft" onclick="gotoLogin('${role.id}')">
+          <i class="bi bi-box-arrow-in-right me-1"></i> ${role.label} Login
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function gotoLogin(role){
+  currentRole = role;
+  document.getElementById('homeSection').classList.add('app-hidden');
+  document.getElementById('loginSection').classList.remove('app-hidden');
+  const rc = appData.loginPage.roles.find(r => r.id === role);
+  document.getElementById('loginTitle').innerText = `${rc.label} Login`;
+  const placeholder = rc.dataKey ? `e.g., ${state.data[rc.dataKey]?.[0]?.id || 'ID001'}` : 'admin@example.com';
+  document.getElementById('loginFormFields').innerHTML = `
+    <div class="mb-3" id="idField">
+      <label class="form-label">${rc.id === 'admin' ? 'Email' : 'ID'}</label>
+      <input class="form-control" id="loginIdInput" type="${rc.id === 'admin' ? 'email' : 'text'}" placeholder="${placeholder}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Password</label>
+      <input class="form-control" id="loginPasswordInput" type="password" placeholder="(demo accepts anything)" required>
+    </div>
+    
+  `;
+}
+
+function doLogin(e) {
+  e.preventDefault();
+
+  document.getElementById('loginSection').classList.add('app-hidden');
+
+  const roleCfg = appData.loginPage.roles.find(r => r.id === currentRole);
+
+  /* ---------- ORGANIZER LOGIN ---------- */
+  if (roleCfg.id === 'admin') {
+
+    if (!state.data.admins || state.data.admins.length === 0) {
+      alert("No admins found in database");
+      return;
+    }
+
+    currentUser = state.data.admins[0];
+
+  }
+  /* ---------- ATTENDEE LOGIN (SAME STYLE) ---------- */
+  else {
+
+    if (!state.data.attendees || state.data.attendees.length === 0) {
+      alert("No attendees found in database");
+      return;
+    }
+
+    currentUser = state.data.attendees[0];
+
+  }
+
+  /* ---------- COMMON FOR BOTH ---------- */
+  document.getElementById('mainApp').classList.remove('app-hidden');
+  renderSidebar(currentRole);
+  renderPage(currentRole, 'dashboard');
+  updateCurrentUserLabel();
+}
+
+
+function logout(){ currentRole = null; currentUser = null; document.getElementById('mainApp').classList.add('app-hidden'); document.getElementById('homeSection').classList.remove('app-hidden'); updateCurrentUserLabel(); }
+
+function updateCurrentUserLabel(){ document.getElementById('currentUserLabel').innerText = currentUser ? `${currentUser.name} (${currentUser.id})` : ''; }
+
+function renderSidebar(role){
+  const sidebarElement = document.getElementById('sidebarNav');
+  const sections = appData.navigation[role];
+  const roleConfig = appData.loginPage.roles.find(r => r.id === role);
+  document.getElementById('sidebarTitle').innerText = roleConfig.label;
+  sidebarElement.innerHTML = sections.map(section => `
+    <div class="section-label">${section.label}</div>
+    ${section.links.map(link => `
+      <a class="nav-link" onclick="renderPage('${role}', '${link.id}')">
+        <i class="bi ${link.icon}"></i> ${link.label}
+      </a>
+    `).join('')}
+  `).join('');
+}
+
+function renderPage(role, pageId) {
+  state.activePage = pageId;
+  const view = appData.views[role][pageId];
+  const container = document.getElementById('mainView');
+  if (!view) { if (pageId === 'logout') { logout(); return; } container.innerHTML = `<h3>Page ${pageId} not found</h3>`; return; }
+
+  let html = '';
+  switch(view.templateType) {
+    case 'dashboard':
+      html = renderDashboard(view);
+      break;
+    case 'crud':
+      html = renderCrud(view, pageId);
+      break;
+    case 'table':
+      html = renderTable(view, pageId);
+      break;
+    case 'custom':
+      html = `<div class="card p-3"><h3>${view.title}</h3>${view.content||''}</div>`;
+      break;
+    default:
+      html = `<div class="card p-3"><h3>${view.title}</h3><p>${view.content||''}</p></div>`;
+  }
+  container.innerHTML = html;
+  markActive(pageId);
+  setTimeout(()=> postRenderInit(role,pageId,view), 200);
+}
+
+function markActive(pageId){
+  document.querySelectorAll('.sidebar .nav-link').forEach(n=>n.classList.remove('active'));
+  const active = Array.from(document.querySelectorAll('.sidebar .nav-link')).find(a=>a.getAttribute('onclick')?.includes(`'${pageId}'`));
+  if (active) active.classList.add('active');
+}
+
+function renderDashboard(view) {
+  const title = `<h3 class="mb-4">${view.title.replace('{userName}', currentUser ? currentUser.name : '')}</h3>`;
+  let kpis = '';
+  if (view.kpis) {
+    kpis = `<div class="row g-3 mb-4">${view.kpis.map(k => `<div class="col-md-3"><div class="card p-3 kpi-card"><div class="small text-muted">${k.label}</div><h4 class="mb-0">${getKpiValue(k)}</h4></div></div>`).join('')}</div>`;
+  }
+  
+  const widgets = (view.widgets||[]).map(w => `<div class="card p-3 mb-3"><h5>${w.title}</h5>${renderWidgetContent(w)}</div>`).join('');
+  
+  const chartsHtml = `<div class="row"><div class="col-md-6"><div class="card p-3"><h5>Tickets by Event</h5><canvas id="chartTicketsByEvent"></canvas></div></div><div class="col-md-6"><div class="card p-3"><h5>Ticket Status</h5><canvas id="chartTicketStatus"></canvas></div></div></div>`;
+
+  const recHtml = `<div class="card p-3 mt-3"><h5>Recommended for you</h5><div id="recList" class="list-group"></div></div>`;
+  
+  const assistantBtn = currentRole === 'customer' ? `<div class="mt-3"><button class="btn btn-outline-secondary btn-sm" onclick="openAssistant()"><i class="bi bi-chat-dots"></i> Assistant</button></div>` : '';
+
+  return `<div>${title}${kpis}${widgets}${chartsHtml}${recHtml}${assistantBtn}</div>`;
+}
+
+function renderWidgetContent(w) {
+  const items = getWidgetData(w.dataKey);
+  if (!items || items.length === 0) return `<p class="text-muted">No records found.</p>`;
+  return `<ul class="list-group list-group-flush">${items.slice(0,5).map(i => `<li class="list-group-item d-flex justify-content-between align-items-start"><div><div class="fw-bold">${i.name||i.eventName||i.title||i.id}</div><div class="small text-muted">${i.date||''} ${i.time||''}</div></div></li>`).join('')}</ul>`;
+}
+
+function getKpiValue(k) {
+  if (!k || !k.dataKey) return '';
+  if (k.dataKey === 'revenue') {
+    const revenue = (state.data.tickets||[]).reduce((s,t)=> s + (parseFloat(t.price)||0),0);
+    return `₹${revenue.toFixed(2)}`;
+  }
+  if (currentRole === 'admin') return (state.data[k.dataKey] || []).length;
+  if (currentRole === 'customer') {
+    if (k.dataKey === 'myEvents') {
+      const myTickets = state.data.tickets.filter(t=>t.attendeeId === currentUser.id);
+      return new Set(myTickets.map(t=>t.eventId)).size;
+    }
+    if (k.dataKey === 'myTickets') return state.data.tickets.filter(t=>t.attendeeId === currentUser.id).length;
+    if (k.dataKey === 'wishlist') return state.data.wishlist.filter(w=>w.ownerId === currentUser.id).length;
+    if (k.dataKey === 'notifications') return state.data.notifications.filter(n=> !n.recipientId || n.recipientId === currentUser.id).length;
+  }
+  return 0;
+}
+
+function getWidgetData(key) {
+  if (key === 'upcomingEvents') return state.data.events.filter(e=> new Date(e.date) >= new Date()).slice(0,10);
+  if (key === 'myEvents' && currentUser) {
+    const myTickets = state.data.tickets.filter(t=>t.attendeeId===currentUser.id);
+    const ids = [...new Set(myTickets.map(t=>t.eventId))];
+    return ids.map(id => state.data.events.find(e=>e.id===id));
+  }
+  return state.data[key] || [];
+}
+
+function renderTable(view, pageId) {
+  const data = getDataForRender(pageId);
+  const searchHtml = `<div class="d-flex justify-content-between mb-2"><div><input class="form-control search-input" id="search-${pageId}" placeholder="Search..."></div><div>${view.table.actions !== false ? `<button class="btn btn-primary btn-soft" onclick="openModal('${pageId}','Add',-1)"><i class="bi bi-plus-circle me-1"></i>Add</button>` : ''}${shouldShowExport(view,pageId) ? `<button class="btn btn-outline-secondary btn-soft" onclick="exportTable('${pageId}')"><i class="bi bi-download"></i> Export</button>` : ''}</div></div>`;
+  const table = `<table class="table table-striped" id="datatable-${pageId}" style="width:100%"><thead><tr>${view.table.headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${(data||[]).map(r => `<tr>${view.table.fields.map(f=>`<td>${f === 'status' ? renderCellValue(r,f) : escapeHtml(renderCellValue(r,f))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<div class="card p-3"><div class="d-flex justify-content-between align-items-center mb-3"><h3 class="mb-0">${view.title}</h3></div>${searchHtml}${table}</div>`;
+}
+
+function renderCrud(view, pageId) {
+  const data = getDataForRender(pageId);
+  const header = `<div class="d-flex justify-content-between align-items-center mb-3"><h3 class="mb-0">${view.title}</h3><div><button class="btn btn-primary btn-soft" onclick="openModal('${pageId}','Add',-1)"><i class="bi bi-plus-circle me-1"></i> Add</button>${shouldShowExport(view,pageId) ? ` <button class="btn btn-outline-secondary btn-soft" onclick="exportTable('${pageId}')"><i class="bi bi-download"></i> Export</button>` : ''}</div></div>`;
+  const table = `<div class="table-responsive"><table class="table table-striped" id="datatable-${pageId}" style="width:100%"><thead><tr>${view.table.headers.map(h=>`<th>${h}</th>`).join('')}<th>Actions</th></tr></thead><tbody>${(data||[]).map((item,idx)=>`<tr>${view.table.fields.map(f=>`<td>${f === 'status' ? renderCellValue(item,f) : escapeHtml(renderCellValue(item,f))}</td>`).join('')}<td><button class="btn btn-sm btn-outline-info me-1" onclick="openDetailsModal('${pageId}',${idx})"><i class="bi bi-eye"></i></button><button class="btn btn-sm btn-outline-primary me-1" onclick="openModal('${pageId}','Edit',${idx})"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-outline-danger" onclick="executeDelete('${pageId}',${idx})"><i class="bi bi-trash"></i></button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="card p-3">${header}${table}</div>`;
+}
+
+function renderCellValue(item, field) {
+  if (!item) return '';
+  if (field === 'status') {
+    const badge = STATUS_BADGE[item.status] || 'secondary';
+    return `<span class="badge text-bg-${badge}">${item.status}</span>`;
+  }
+  if (field === 'eventName' && item.eventId) return state.data.events.find(e=>e.id===item.eventId)?.name || 'N/A';
+  if (field === 'attendeeName' && item.attendeeId) return state.data.attendees.find(a=>a.id===item.attendeeId)?.name || 'N/A';
+  if (field === 'venueName' && item.venueId) return state.data.venues.find(v=>v.id===item.venueId)?.name || 'N/A';
+  return item[field] || '';
+}
+
+function getDataForRender(pageId) {
+
+  if (currentRole === "customer") {
+
+    if (pageId === "myTickets") {
+      return state.data.tickets.filter(
+        t => t.attendeeId === currentUser.id
+      );
+    }
+
+    if (pageId === "myEvents") {
+      const myTicketEventIds = state.data.tickets
+        .filter(t => t.attendeeId === currentUser.id)
+        .map(t => t.eventId);
+
+      return state.data.events.filter(e =>
+        myTicketEventIds.includes(e.id)
+      );
+    }
+
+    if (pageId === "wishlist") {
+      return state.data.wishlist.filter(
+        w => w.ownerId === currentUser.id
+      );
+    }
+
+    if (pageId === "myNotifications") {
+      return state.data.notifications.filter(
+        n => !n.recipientId || n.recipientId === currentUser.id
+      );
+    }
+
+    if (pageId === "profile") {
+      return [currentUser];
+    }
+  }
+
+  return state.data[pageId] || [];
+}
+
+function openModal(pageId, action, index = -1) {
+
+  // 🔁 map attendee virtual pages to real tables
+  const backingPage =
+    currentRole === "customer" && pageId === "myTickets"
+      ? "tickets"
+      : currentRole === "customer" && pageId === "profile"
+      ? "attendees"
+      : pageId;
+
+  const viewCfg = appData.views[currentRole][pageId];
+  if (!viewCfg || !viewCfg.modal) return alert("Page not found");
+
+  const modalEl = document.getElementById("genericModal");
+  const modal = new bootstrap.Modal(modalEl);
+
+  document.getElementById("modalTitle").innerText =
+    viewCfg.modal.title.replace("{action}", action);
+
+  document.getElementById("editIndex").value = index;
+  document.getElementById("editPage").value = backingPage;
+
+  let item = {};
+  if (index >= 0) {
+    const arr = state.data[backingPage] || [];
+    item = arr[index] || {};
+  }
+
+  let body = "";
+
+  viewCfg.modal.fields.forEach(field => {
+    const label = field.charAt(0).toUpperCase() + field.slice(1);
+    const val = item[field] ?? "";
+
+    /* 🔽 dropdowns for foreign keys */
+    if (field.endsWith("Id") && field !== "id") {
+      const table = field.replace("Id", "s");
+      const options = state.data[table] || [];
+
+      body += `
+        <div class="mb-3">
+          <label class="form-label">${label}</label>
+          <select class="form-select" id="modal-${field}">
+            ${options.map(o =>
+              `<option value="${o.id}" ${o.id === val ? "selected" : ""}>
+                ${o.name || o.id}
+              </option>`
+            ).join("")}
+          </select>
+        </div>`;
+      return;
+    }
+
+    /* 🔽 status dropdown */
+    if (field === "status") {
+      const statuses = [
+        "Active","Pending","Completed","Cancelled",
+        "Paid","Unpaid","Refunded","Confirmed"
+      ];
+      body += `
+        <div class="mb-3">
+          <label class="form-label">${label}</label>
+          <select class="form-select" id="modal-${field}">
+            ${statuses.map(s =>
+              `<option ${s === val ? "selected" : ""}>${s}</option>`
+            ).join("")}
+          </select>
+        </div>`;
+      return;
+    }
+
+    /* 🔽 textarea fields */
+    if (field === "description") {
+      body += `
+        <div class="mb-3">
+          <label class="form-label">${label}</label>
+          <textarea class="form-control" id="modal-${field}">${val}</textarea>
+        </div>`;
+      return;
+    }
+
+    /* 🔽 default input */
+    body += `
+      <div class="mb-3">
+        <label class="form-label">${label}</label>
+        <input class="form-control" id="modal-${field}" value="${val}">
+      </div>`;
+  });
+
+  document.getElementById("modalBody").innerHTML = body;
+
+  document.getElementById("modalSaveBtn").onclick = () => saveRecord();
+
+  modal.show();
+}
+
+
+async function saveRecord() {
+
+  let pageId = document.getElementById("editPage").value;
+  const index = parseInt(document.getElementById("editIndex").value, 10);
+  const viewCfg = appData.views[currentRole][state.activePage];
+
+  /* 🔁 MAP ATTENDEE PAGES TO REAL TABLES */
+  if (currentRole === "customer") {
+    if (pageId === "myTickets") pageId = "tickets";
+    if (pageId === "myEvents") pageId = "events";
+    if (pageId === "profile") pageId = "attendees";
+    if (pageId === "wishlist") pageId = "wishlist";
+    if (pageId === "myNotifications") pageId = "notifications";
+  }
+
+  const obj = {};
+
+  viewCfg.modal.fields.forEach(f => {
+    const el = document.getElementById(`modal-${f}`);
+    if (el) obj[f] = el.value;
+  });
+
+  /* 🔐 FORCE ATTENDEE OWNERSHIP */
+  if (currentRole === "customer") {
+    if (pageId === "tickets") obj.attendeeId = currentUser.id;
+    if (pageId === "wishlist") obj.ownerId = currentUser.id;
+    if (pageId === "notifications") obj.recipientId = currentUser.id;
+  }
+
+  try {
+    // CREATE
+    if (isNaN(index) || index < 0) {
+      if (!obj.id) obj.id = generateId(pageId);
+
+      await fetch(`${API_BASE}/${pageId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(obj)
+      });
+
+      showToast("Created");
+    }
+    // UPDATE
+    else {
+      const id = state.data[pageId][index].id;
+
+      await fetch(`${API_BASE}/${pageId}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(obj)
+      });
+
+      showToast("Updated");
+    }
+
+    bootstrap.Modal.getInstance(
+      document.getElementById("genericModal")
+    ).hide();
+
+    await reloadFromBackend();
+
+  } catch (err) {
+    console.error(err);
+    alert("Save failed");
+  }
+}
+
+
+
+function openDetailsModal(pageId, idx) {
+  const view = appData.views[curentRole][pageId];
+  const arr = getDataForRender(pageId);
+  const item = arr[idx] || {};
+  let html = '<table class="table kv-table"><tbody>';
+  const fields = view.table.fields; const headers = view.table.headers;
+  fields.forEach((f,i)=> html += `<tr><th>${headers[i]||f}</th><td>${renderCellValue(item,f)}</td></tr>`);
+  html += '</tbody></table>';
+  document.getElementById('detailsTitle').innerText = `${view.title} Details`;
+  document.getElementById('detailsBody').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('detailsModal')).show();
+}
+
+async function executeDelete(pageId, index) {
+  if (!confirm("Are you sure?")) return;
+
+  const backing = pageId === 'myTickets' ? 'tickets' : pageId;
+
+  try {
+    const id = state.data[backing][index].id;
+
+    await fetch(`${API_BASE}/${backing}/${id}`, {
+      method: "DELETE"
+    });
+
+    await reloadFromBackend();
+    showToast("Deleted");
+  } catch (err) {
+    console.error(err);
+    alert("Delete failed");
+  }
+}
+
+
+function generateId(pageId) {
+  const prefix = pageId.slice(0,3).toUpperCase();
+  const next = (state.data[pageId]?.length || 0) + 1;
+  return `${prefix}${String(next).padStart(3,'0')}`;
+}
+async function reloadFromBackend() {
+  const res = await fetch(`${API_BASE}/bootstrap`);
+  const json = await res.json();
+
+  state.data = JSON.parse(JSON.stringify(json.data));
+  renderPage(currentRole, state.activePage);
+}
+
+function findBacking(pageId) {
+  if (pageId === 'myTickets') return { isFiltered:true, arrayName:'tickets', items: state.data.tickets.filter(t=>t.attendeeId===currentUser?.id) };
+  if (pageId === 'myEvents') return { isFiltered:true, arrayName:'events', items: state.data.events };
+  if (state.data[pageId]) return { isFiltered:false, arrayName:pageId, items: state.data[pageId] };
+  return { isFiltered:false, arrayName:pageId, items: [] };
+}
+
+function postRenderInit(role,pageId,view) {
+  const selector = `#datatable-${pageId}`;
+  if (document.querySelector(selector)) {
+    if (state.dt[pageId]) { try { state.dt[pageId].destroy(true); } catch(e) {} delete state.dt[pageId]; }
+    const btns = shouldShowExport(view,pageId) ? [{extend:'csvHtml5', text:'CSV'},{extend:'excelHtml5', text:'Excel'},{extend:'print', text:'Print'}] : [];
+    state.dt[pageId] = $(selector).DataTable({ dom: btns.length ? 'Bfrtip' : 'frtip', buttons: btns, pageLength:8, responsive:true });
+    const s = document.getElementById(`search-${pageId}`);
+    if (s) s.oninput = ()=> state.dt[pageId].search(s.value).draw();
+  }
+  if (pageId === 'reports' || pageId === 'dashboard') {
+    renderCharts();
+  }
+  if (pageId === 'calendar' || pageId === 'adminCalendar') {
+    initCalendar();
+  }
+  updateAuditUI();
+  renderRecommendations();
+  updateNotifCount();
+  if (pageId === 'heatmap') drawHeatmap();
+  renderLeaderboard();
+}
+
+function shouldShowExport(view,pageId) {
+  if (view && view.export === true) return true;
+  if (currentRole === 'admin' && (pageId==='events' || pageId==='tickets')) return true;
+  if (currentRole === 'customer' && pageId==='myTickets') return true;
+  return false;
+}
+
+function exportTable(pageId) {
+  const dt = state.dt[pageId];
+  if (!dt) return showToast('Table not ready');
+  dt.button(0).trigger();
+}
+
+function renderCharts() {
+  const map = {};
+  (state.data.tickets||[]).forEach(t=> map[t.eventId] = (map[t.eventId]||0)+1);
+  const labels = Object.keys(map).map(k=> state.data.events.find(e=>e.id===k)?.name || k);
+  const data = Object.values(map);
+  const ctx = document.getElementById('chartTicketsByEvent')?.getContext('2d');
+  if (ctx) {
+    new Chart(ctx, { type:'bar', data: { labels, datasets:[{ label:'Tickets', data }] }, options: { onClick: (evt,items)=> { if(items.length) { const idx = items[0].index; const evtName = Object.keys(map)[idx]; drillToEventTickets(evtName); } } } });
+  }
+  const statusMap = {};
+  (state.data.tickets||[]).forEach(t=> statusMap[t.status] = (statusMap[t.status]||0)+1);
+  const ctx2 = document.getElementById('chartTicketStatus')?.getContext('2d');
+  if (ctx2) new Chart(ctx2, { type:'pie', data:{ labels: Object.keys(statusMap), datasets:[{ data: Object.values(statusMap) }] }, options:{ onClick:(e,it)=>{ if(it.length){ const idx=it[0].index; const status=Object.keys(statusMap)[idx]; drillToStatus(status); } } } });
+}
+
+function drillToEventTickets(eventId) {
+  renderPage(currentRole, 'tickets');
+  setTimeout(()=> {
+    const table = state.dt['tickets'];
+    if (table) table.search('').draw();
+    $('#datatable-tickets').DataTable().columns().search('').draw();
+    $('#datatable-tickets').DataTable().search('').draw();
+    showToast('Use search to filter tickets by event or open Tickets page to see all.');
+  },200);
+}
+
+function drillToStatus(status) {
+  renderPage(currentRole,'tickets');
+  setTimeout(()=> { const table = state.dt['tickets']; if (table) { table.search(status).draw(); showToast(`Filtered tickets by status: ${status}`); } },200);
+}
+
+let fc = null;
+function initCalendar(){
+  const isOrganizer = currentRole === 'admin';
+  const calendarElementId = 'fc';
+  if (document.getElementById(calendarElementId)) {
+    const el = document.getElementById(calendarElementId);
+    if (fc) { try { fc.destroy(); } catch(e) {} fc=null; }
+
+    const events = state.data.events.map(ev => ({
+        id: ev.id,
+        title: ev.name,
+        start: ev.date,
+        extendedProps: { venueId: ev.venueId }
+    }));
+    
+    if (isOrganizer) {
+        document.getElementById('adminCalendarSummary').innerHTML = `${events.length} Total Events`;
+    } else {
+        const upcomingEvents = state.data.events.filter(e => new Date(e.date) >= new Date()).length;
+        document.getElementById('calendarSummary').innerHTML = `${upcomingEvents} Upcoming Events • ${events.length} Total Events`;
+    }
+
+    fc = new FullCalendar.Calendar(el, {
+      initialView: 'dayGridMonth',
+      editable: isOrganizer,
+      selectable: isOrganizer,
+      events: events,
+      eventDrop: function(info) {
+        const ev = state.data.events.find(e => e.id === info.event.id);
+        if (ev) {
+          ev.date = info.event.startStr;
+          pushAudit(`${currentUser?.id || 'SYSTEM'} moved event ${ev.id} to ${ev.date}`);
+          showToast('Event rescheduled');
+        }
+      },
+      eventClick: function(info) {
+        const eventId = info.event.id;
+        const event = state.data.events.find(e => e.id === eventId);
+        if (event) {
+          renderEventDetails(event);
+        }
+      }
+    });
+    fc.render();
+  }
+}
+
+function renderEventDetails(event) {
+    const detailsArea = document.getElementById('eventDetails');
+    const venue = state.data.venues.find(v => v.id === event.venueId);
+
+    detailsArea.innerHTML = `
+        <h5 class="fw-bold">${event.name}</h5>
+        <p class="text-muted"><i class="bi bi-geo-alt me-1"></i>${venue?.name || 'N/A'}</p>
+        <p><i class="bi bi-calendar-event me-1"></i>${event.date} at ${event.time}</p>
+        <p class="small text-muted">${event.description}</p>
+        <hr>
+        <h6>Get Your Ticket</h6>
+        <p class="small">Scan the QR code below to proceed with your ticket purchase.</p>
+        <div class="text-center my-3" id="qrCodeArea"></div>
+        <div class="d-grid mt-3">
+            <button class="btn btn-primary btn-soft" onclick="generateTicketQR('${event.id}', '${currentUser?.id}')">
+                <i class="bi bi-qr-code me-2"></i>Generate QR for Ticket
+            </button>
+        </div>
+    `;
+    generateTicketQR(event.id, currentUser?.id);
+}
+
+function generateTicketQR(eventId, attendeeId) {
+    const qrHolder = document.getElementById('qrCodeArea');
+    if (!qrHolder) return;
+    qrHolder.innerHTML = '';
+    
+    const qrData = JSON.stringify({ event: eventId, attendee: attendeeId, timestamp: new Date().toISOString() });
+    
+    if (typeof QRCode !== 'undefined') {
+        new QRCode(qrHolder, {
+            text: qrData,
+            width: 150,
+            height: 150,
+            colorDark: "#0d6efd",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+        showToast('QR code generated!');
+    } else {
+        qrHolder.innerHTML = `<div class="alert alert-warning">QR code library not loaded.</div>`;
+    }
+}
+
+function startNotificationSimulator() {
+  setInterval(()=> {
+    if (!state.data || !state.data.events) return;
+    const ev = state.data.events[Math.floor(Math.random()*state.data.events.length)];
+    const notif = { id: `N${Date.now()}`, message: `New update for ${ev.name}`, date: new Date().toISOString().slice(0,10) };
+    state.data.notifications = state.data.notifications || [];
+    state.data.notifications.unshift(notif);
+    pushAudit(`SYSTEM pushed notification: ${notif.message}`);
+    updateNotifCount();
+    const bell = document.getElementById('notifBellWrap');
+    bell.classList.add('text-warning');
+    setTimeout(()=>bell.classList.remove('text-warning'), 800);
+  }, 45000);
+}
+
+function openNotificationsPanel() {
+  const panel = document.getElementById('notifPanel');
+  panel.style.display = panel.style.display === 'none' || panel.style.display === '' ? 'block' : 'none';
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const list = document.getElementById('notifList');
+  const notifs = state.data.notifications || [];
+  list.innerHTML = notifs.map(n => `<div class="d-flex justify-content-between border-bottom py-2"><div><div>${n.message}</div><div class="small text-muted">${n.date}</div></div><div><button class="btn btn-sm btn-link" onclick="markNotifRead('${n.id}')">Mark</button></div></div>`).join('') || '<div class="text-muted small">No notifications</div>';
+}
+
+function updateNotifCount() {
+  const unread = (state.data.notifications||[]).length;
+  document.getElementById('notifCount').innerText = unread;
+}
+
+function markNotifRead(id) {
+  state.data.notifications = state.data.notifications.filter(n=>n.id !== id);
+  renderNotifications(); updateNotifCount(); pushAudit(`${currentUser?.id||'SYSTEM'} read notification ${id}`);
+}
+
+function clearAllNotifs(){ state.data.notifications = []; renderNotifications(); updateNotifCount(); pushAudit(`${currentUser?.id||'SYSTEM'} cleared notifications`); }
+
+function showTicketQR(ticketId) {
+  const ticket = state.data.tickets.find(t=>t.id===ticketId);
+  if (!ticket) return showToast('Ticket not found');
+  const holder = document.getElementById('qrHolder'); holder.innerHTML = '';
+  const info = `TICKET:${ticket.id}|EVENT:${ticket.eventId}|ATTENDEE:${ticket.attendeeId}`;
+  const q = new QRCode(holder, { text: info, width:200, height:200 });
+  new bootstrap.Modal(document.getElementById('qrModal')).show();
+}
+
+function pushAudit(text) {
+  const entry = { ts: new Date().toISOString(), text };
+  state.audit.unshift(entry);
+  if (state.audit.length>200) state.audit.pop();
+  updateAuditUI();
+}
+
+function updateAuditUI() {
+  const area = document.getElementById('auditLogArea');
+  area.innerHTML = state.audit.slice(0,80).map(a=>`<div class="mb-2"><small class="text-muted">${a.ts}</small><div>${a.text}</div></div>`).join('');
+}
+
+function openAssistant(){ new bootstrap.Modal(document.getElementById('assistantModal')).show(); }
+
+function assistantAsk() {
+  const q = document.getElementById('assistantInput').value.toLowerCase();
+  const area = document.getElementById('assistantArea');
+  if (!q) return;
+  area.innerHTML += `<div><strong>You:</strong> ${q}</div>`;
+
+  let ans = 'Sorry, I am just a simple assistant and cannot help with that. Try asking a different question.';
+  if (q.match(/\b(how many|number of)\b.*\b(my tickets|tickets|my events|events)\b/)) {
+    const myTickets = (state.data.tickets || []).filter(t => t.attendeeId === currentUser?.id);
+    const myEvents = new Set(myTickets.map(t => t.eventId)).size;
+    ans = `You have **${myTickets.length} tickets** for **${myEvents} events**.`;
+  } else if (q.match(/\b(events|calendar)\b.*\b(upcoming)\b/)) {
+    const upcoming = (state.data.events || []).filter(e => new Date(e.date) >= new Date()).length;
+    ans = `There are **${upcoming} upcoming events** scheduled.`;
+  } else if (q.match(/\b(tickets|pending|unpaid)\b/)) {
+    const unpaid = (state.data.tickets || []).filter(t => t.attendeeId === currentUser?.id && t.status === 'Unpaid').length;
+    ans = `You have **${unpaid} unpaid tickets**.`;
+  } else if (q.match(/\b(hello|hi|hey)\b/)) {
+    ans = `Hello! How can I help you today?`;
+  } else if (q.match(/\b(profile|my account)\b/)) {
+    ans = `You can update your personal details on the **Profile** page.`;
+  } else if (q.match(/\b(notifications)\b/)) {
+    const notifs = (state.data.notifications || []).filter(n => !n.recipientId || n.recipientId === currentUser?.id).length;
+    ans = `You have **${notifs} notifications**.`;
+  }
+
+  area.innerHTML += `<div><strong>Assistant:</strong> ${ans}</div>`;
+  document.getElementById('assistantInput').value = '';
+}
+
+function renderRecommendations() {
+  if (!currentUser) return;
+  const recContainer = document.getElementById('recList');
+  if (!recContainer) return;
+  const myEventIds = new Set((state.data.tickets||[]).filter(t=>t.attendeeId===currentUser.id).map(t=>t.eventId));
+  const attendedVenues = new Set([...myEventIds].map(eid => state.data.events.find(e=>e.id===eid)?.venueId).filter(Boolean));
+  const recs = state.data.events.filter(e=> new Date(e.date) >= new Date() && !myEventIds.has(e.id)).map(e=>({...e, score: attendedVenues.has(e.venueId) ? 2 : 1})).sort((a,b)=>b.score-a.score);
+  recContainer.innerHTML = recs.slice(0,6).map(r => `<a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start"><div><div class="fw-bold">${r.name}</div><div class="small text-muted">${r.date} • ${state.data.venues.find(v=>v.id===r.venueId)?.name||''}</div></div><div><button class="btn btn-sm btn-outline-primary" onclick="addToWishlist('${r.id}')">Save</button></div></a>`).join('') || '<div class="small text-muted">No recommendations</div>';
+}
+
+function addToWishlist(eventId) {
+  const ev = state.data.events.find(e=>e.id===eventId);
+  if (!ev) return;
+  if (!state.data.wishlist) state.data.wishlist = [];
+  state.data.wishlist.push({ id: ev.id, name: ev.name, date: ev.date, venueId: ev.venueId, ownerId: currentUser?.id || null });
+  pushAudit(`${currentUser?.id||'SYSTEM'} added ${ev.id} to wishlist`);
+  showToast('Saved to wishlist');
+}
+
+function drawHeatmap() {
+  const area = document.getElementById('heatmapArea');
+  if (!area) return;
+  const counts = {};
+  (state.data.tickets||[]).forEach(t => counts[t.eventId] = (counts[t.eventId]||0) + 1);
+  const rows = state.data.events.map(e => ({ name: e.name, date: e.date, count: counts[e.id] || 0 }));
+  let html = '<div class="row">';
+  rows.forEach(r => {
+    const intensity = Math.min(240, 40 + r.count * 20);
+    const color = `rgb(${255-intensity}, ${Math.max(80, intensity)}, 60)`;
+    html += `<div class="col-md-4 mb-2"><div class="p-2" style="background:${color};border-radius:6px;color:#fff;"><div class="fw-bold">${r.name}</div><div>${r.date}</div><div class="small">Tickets: ${r.count}</div></div></div>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+}
+
+function renderLeaderboard() {
+  const counts = {};
+  (state.data.tickets||[]).forEach(t => counts[t.attendeeId] = (counts[t.attendeeId]||0)+1);
+  const entries = (state.data.attendees||[]).map(a => ({ id: a.id, name: a.name, count: counts[a.id] || 0 })).sort((a,b)=>b.count-a.count);
+  const bd = entries.slice(0,3).map((e,i)=>`<div class="d-flex align-items-center mb-1"><div class="me-2 rounded-circle bg-primary text-white px-2">${i+1}</div><div><div>${e.name}</div><div class="small text-muted">${e.count} tickets</div></div></div>`).join('');
+  const sb = document.querySelector('.sidebar');
+  if (sb && !document.getElementById('leaderboardBlock')) {
+    const elem = document.createElement('div'); elem.id='leaderboardBlock'; elem.className='mt-3'; elem.innerHTML = `<div class="small text-muted">Leaderboard</div>${bd}`; sb.appendChild(elem);
+  } else if (document.getElementById('leaderboardBlock')) {
+    document.getElementById('leaderboardBlock').innerHTML = `<div class="small text-muted">Leaderboard</div>${bd}`;
+  }
+}
+
+function escapeHtml(s) { if (s===undefined||s===null) return ''; return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function showToast(msg, t=2000) { const el = document.createElement('div'); el.className='toast align-items-center text-bg-primary border-0 show'; el.style.minWidth='160px'; el.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div><button class="btn-close btn-close-white me-2 m-auto" onclick="this.closest('.toast').remove()"></button></div>`; document.getElementById('toastArea').appendChild(el); setTimeout(()=>el.remove(), t); }
+function renderCellValueInner(item,f) { if (!item) return ''; if (f in item) { if (f==='status') return `<span class="badge text-bg-${STATUS_BADGE[item.status]||'secondary'}">${item.status}</span>`; return item[f]; } if (f==='eventName' && item.eventId) return state.data.events.find(e=>e.id===item.eventId)?.name || ''; if (f==='attendeeName' && item.attendeeId) return state.data.attendees.find(a=>a.id===item.attendeeId)?.name || ''; if (f==='venueName' && item.venueId) return state.data.venues.find(v=>v.id===item.venueId)?.name || ''; return item[f] || ''; }
+
+pushAudit('System initialized');
+
+function toggleTheme() {
+  document.body.classList.toggle('theme-dark');
+  state.theme = document.body.classList.contains('theme-dark') ? 'dark' : 'light';
+  localStorage.setItem('theme', state.theme);
+}
+
+document.addEventListener('DOMContentLoaded', loadDataAndInit);
+</script>
+</body>
+</html>
+
+
+
