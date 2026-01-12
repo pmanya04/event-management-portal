@@ -205,7 +205,8 @@
 <script src="config.js"></script>
 
 <script>
-const API_BASE = "http://YOUR_BACKEND_HOST/api";
+const API_BASE = "https://event-management-backend.onrender.com/api";
+;
 
 
 let appData = null;
@@ -217,7 +218,9 @@ const STATUS_BADGE = { 'Active':'success','Paid':'success','Confirmed':'success'
 
 async function loadDataAndInit(){
   try {
-    const res = await fetch('http://localhost:3000/api/bootstrap');
+    const res = await fetch(`${API_BASE}/bootstrap`);
+
+
     const json = await res.json();
 
     appData = appData = json;
