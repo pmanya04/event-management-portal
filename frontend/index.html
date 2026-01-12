@@ -216,28 +216,30 @@ const state = { data: {}, dt: {}, audit: [], activePage:'', theme: localStorage.
 
 const STATUS_BADGE = { 'Active':'success','Paid':'success','Confirmed':'success','Completed':'primary','Pending':'warning','Unpaid':'danger','Cancelled':'danger','Refunded':'secondary' };
 
-async function loadDataAndInit(){
+async function loadDataAndInit() {
   try {
     const res = await fetch(`${API_BASE}/bootstrap`);
-
+    if (!res.ok) throw new Error("Backend not reachable");
 
     const json = await res.json();
 
-    appData = appData = json;
+    // ✅ MERGE backend data with frontend config
+    appData = {
+      ...window.APP_CONFIG,
+      data: json.data
+    };
 
-    
-    state.data = JSON.parse(JSON.stringify(json.data));
-
-
+    // ✅ keep runtime state
     state.data = JSON.parse(JSON.stringify(json.data));
 
     initApp();
     startNotificationSimulator();
   } catch (e) {
     console.error(e);
-    document.body.innerHTML = '<h1>Error loading backend data</h1>';
+    document.body.innerHTML = "<h1>Error loading backend data</h1>";
   }
 }
+
 function goHome() {
   currentRole = null;
 
